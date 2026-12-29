@@ -3,13 +3,12 @@
 <meta name="theme-color" content="#000"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="amoore-vapid-public-key" content="">
 <meta name="amoore-api" content="https://bot-tg-amoore.onrender.com">
-<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css?v=7.0.0-y"><link rel="stylesheet" href="amoore-premium.css?v=7.0.0-y">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css?v=7.1.0-a"><link rel="stylesheet" href="amoore-premium.css?v=7.1.0-a">
 </head><body>
 <div id="splash" aria-label="amoore"><svg class="logo" viewBox="-30 -310 720 620" aria-hidden="true"><circle class="o" cx="250" cy="0" r="210" fill="none" stroke="currentColor" stroke-width="80"/><rect class="l" x="420" y="-250" width="80" height="500" rx="40" fill="currentColor"/><circle class="p" cx="620" cy="210" r="40" fill="currentColor"/></svg></div>
 <section id="auth" hidden><svg class="logo" viewBox="-30 -310 720 620" aria-hidden="true"><circle class="o" cx="250" cy="0" r="210" fill="none" stroke="currentColor" stroke-width="80"/><rect class="l" x="420" y="-250" width="80" height="500" rx="40" fill="currentColor"/><circle class="p" cx="620" cy="210" r="40" fill="currentColor"/></svg><h1>amoore</h1><p>Твой личный ИИ. Помнит, о чём вы говорили.</p>
-<p id="autherr" role="alert"></p><button class="gold sso">Войти</button><button class="sso">Зарегистрироваться</button>
-<button id="guest">Продолжить как гость</button>
-<details><summary>Резервный вход</summary><form id="af"><input name="email" type="email" placeholder="Почта" required autocomplete="email"><input name="pass" type="password" placeholder="Пароль" required minlength="6"><button value="in">Войти по паролю</button></form></details>
+<p id="autherr" role="alert"></p><button class="gold sso">Войти</button><button class="sso">Создать аккаунт</button>
+<form id="af" hidden><input name="email" type="email" placeholder="Почта" aria-label="Почта" required autocomplete="email"><input name="pass" type="password" placeholder="Пароль" aria-label="Пароль" required minlength="6" autocomplete="current-password"><button value="in" class="gold">Войти по почте</button><button value="up">Создать по почте</button></form>
 <a class="adm" href="https://amoore.cc.cd/sso.html?to=dev" target="_blank" rel="noopener">Для администраторов</a>
 </section>
 <main id="app" hidden>
@@ -22,5 +21,5 @@
 <dialog id="story"><h2></h2><small></small><p></p><button>Закрыть</button></dialog>
 <dialog id="notes" aria-label="Уведомления"><h3>Уведомления</h3><div></div><button>Закрыть</button></dialog>
 <nav><i></i><button data-tab="chat" aria-current="page" aria-label="Чат">Чат</button><button data-tab="news" aria-label="Новости">Новости</button><button data-tab="profile" aria-label="Профиль">Профиль</button></nav></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="profile.js?v=7.0.0"></script><script src="app.js?v=7.0.0-y"></script><script src="amoore-newyear.js?v=7.0.0-n2" data-site="amoore-chat" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="profile.js?v=7.0.0"></script><script src="app.js?v=7.1.0-a"></script><script src="amoore-newyear.js?v=7.1.0-d" data-site="amoore-chat" defer></script><script src="amoore-tabbar.js?v=7.1.0-d" defer></script>
 </body></html>

@@ -52,8 +52,17 @@ async function news(){var box=$('#news');box.textContent='';for(var i=0;i<4;i++)
  if(!box.children.length)el('p','card',r.error?'Новости не загрузились. Откройте вкладку ещё раз.':'Новостей пока нет',box)}
 document.querySelectorAll('nav button').forEach(function(btn,i){btn.onclick=function(){var tab=btn.dataset.tab;document.querySelectorAll('nav button').forEach(function(x){x.removeAttribute('aria-current')});btn.setAttribute('aria-current','page');$('nav i').style.setProperty('--i',i);
  ['#feed','#send'].forEach(function(s){$(s).hidden=tab!=='chat'});$('#down').hidden=true;$('#news').hidden=tab!=='news';$('#profile').hidden=tab!=='profile';if(tab==='news')news();if(tab==='profile')openProfile(wanted||'system'),wanted=''}});
-$('#af').onsubmit=async function(e){e.preventDefault();var f=e.target,c={email:f.email.value,password:f.pass.value};
- var r=await sb.auth.signInWithPassword(c);if(r.error)$('#autherr').textContent='Не удалось войти. Проверьте почту и пароль.'};
+$('#af').onsubmit=async function(e){e.preventDefault();var f=e.target,up=e.submitter&&e.submitter.value==='up',c={email:f.email.value,password:f.pass.value},msg=$('#autherr');
+ msg.textContent='';
+ try{var r=await (up?sb.auth.signUp(c):sb.auth.signInWithPassword(c));
+  if(r.error)msg.textContent=up?'Не удалось создать аккаунт. Попробуйте другую почту.':'Не удалось войти. Проверьте почту и пароль.';
+  else if(up&&!r.data.session)msg.textContent='Мы отправили письмо. Подтвердите почту и войдите.';
+ }catch(x){msg.textContent='Нет соединения. Повторите.'}};
+/* Вернулись из Amoore ID без входа: показываем вход по почте. */
+addEventListener('pageshow',async function(){
+ if(!localStorage.getItem('sso-wait')||location.hash.indexOf('sso=')>-1)return;
+ if((await sb.auth.getSession()).data.session)return;
+ $('#af').hidden=false;$('#autherr').textContent='Не получилось через Amoore ID? Войдите по почте.'});
 document.querySelectorAll('.sso').forEach(function(b){b.onclick=function(){localStorage.setItem('sso-wait',Date.now());location.href='https://amoore.cc.cd/sso.html'}});
 (async function(){
  var tok=new URLSearchParams(location.hash.slice(1)).get('sso');if(!tok)return;
@@ -64,7 +73,7 @@ document.querySelectorAll('.sso').forEach(function(b){b.onclick=function(){local
   var r=await fetch('https://wogouiecoigzmxqccnsk.supabase.co/functions/v1/sso-exchange',{method:'POST',headers:{'content-type':'application/json',apikey:'sb_publishable_iGhPrxcxzUuop_bKdy-k7g_zWPzTT8Q'},body:JSON.stringify({token:tok,target:'app'})});
   if(!r.ok)throw 0;var d=await r.json();
   if((await sb.auth.verifyOtp({token_hash:d.token_hash,type:d.type})).error)throw 0;
- }catch(e){$('#autherr').textContent='Ссылка входа устарела. Нажмите «Войти» ещё раз.'}
+ }catch(e){$('#af').hidden=false;$('#autherr').textContent='Ссылка входа устарела. Нажмите «Войти» ещё раз.'}
 })();
 var openProfile=window.amooreProfile(sb),wanted=location.hash.indexOf('#profile/')===0?location.hash.slice(9):'';
 sb.auth.onAuthStateChange(function(_,s){setTimeout(async function(){
@@ -76,7 +85,6 @@ var dlg=$('#search'),q=dlg.querySelector('input'),list=dlg.querySelector('div');
  el('button','',x[0],list).onclick=function(){dlg.close();if(x[1][0]==='h')return window.open(x[1],'_blank','noopener');var sec=x[1][0]==='#';if(sec)wanted=x[1].slice(1);$('nav [data-tab='+(sec?'profile':x[1])+']').click()}});
 q.oninput=function(){[].forEach.call(list.children,function(b){b.hidden=b.textContent.toLowerCase().indexOf(q.value.toLowerCase())<0})};
 $('#find').onclick=function(){q.value='';q.oninput();dlg.showModal()};dlg.onclick=function(e){if(e.target===dlg)dlg.close()};
-$('#guest').onclick=function(){$('#auth').hidden=true;$('#app').hidden=false;if(!feed.children.length)chips();bottom()};
 var story=$('#story');story.onclick=function(e){if(e.target===story||e.target.tagName==='BUTTON')story.close()};
 var notes=$('#notes');notes.onclick=function(e){if(e.target===notes||e.target.textContent==='Закрыть')notes.close()};
 $('#bell').onclick=async function(){var box=notes.querySelector('div');box.textContent='Загрузка…';notes.showModal();
