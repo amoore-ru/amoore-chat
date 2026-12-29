@@ -73,3 +73,5 @@ select{font:inherit;color:var(--fg);background:var(--glass);border:0;border-radi
 
 #auth{gap:12px;padding:24px}#auth button,#auth input{width:min(320px,100%);min-height:48px;border-radius:999px;box-sizing:border-box}#auth input{padding:0 18px;font-size:16px;border:1px solid #8884;background:var(--glass);color:inherit}#af{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}#af[hidden]{display:none}#autherr{min-height:20px;margin:0;font-size:14px;text-align:center}
 #auth p{text-align:center}
+
+.day{align-self:center;padding:4px 12px;border-radius:99px;font-size:12px;opacity:.7;border:1px solid rgba(128,128,128,.3)}
