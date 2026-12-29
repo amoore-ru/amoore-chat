@@ -53,12 +53,18 @@ async function news(){var box=$('#news');box.textContent='';for(var i=0;i<4;i++)
  if(!box.children.length)el('p','card',r.error?'Новости не загрузились. Откройте вкладку ещё раз.':'Новостей пока нет',box)}
 document.querySelectorAll('nav button').forEach(function(btn,i){btn.onclick=function(){var tab=btn.dataset.tab;document.querySelectorAll('nav button').forEach(function(x){x.removeAttribute('aria-current')});btn.setAttribute('aria-current','page');$('nav i').style.setProperty('--i',i);
  ['#feed','#send'].forEach(function(s){$(s).hidden=tab!=='chat'});$('#down').hidden=true;$('#news').hidden=tab!=='news';$('#profile').hidden=tab!=='profile';if(tab==='news')news();if(tab==='profile')openProfile(wanted||'system'),wanted=''}});
-$('#af').onsubmit=async function(e){e.preventDefault();var f=e.target,up=e.submitter&&e.submitter.value==='up',c={email:f.email.value,password:f.pass.value},msg=$('#autherr');
- msg.textContent='';
- try{var r=await (up?sb.auth.signUp(c):sb.auth.signInWithPassword(c));
-  if(r.error)msg.textContent=up?'Не удалось создать аккаунт. Попробуйте другую почту.':'Не удалось войти. Проверьте почту и пароль.';
-  else if(up&&!r.data.session)msg.textContent='Мы отправили письмо. Подтвердите почту и войдите.';
- }catch(x){msg.textContent='Нет соединения. Повторите.'}};
+$('#af').onsubmit=async function(e){e.preventDefault();var f=e.target,msg=$('#autherr');msg.textContent='';
+ try{var r=await sb.auth.signInWithPassword({email:f.email.value,password:f.pass.value});if(r.error)msg.textContent='Не удалось войти. Проверьте почту и пароль.'}catch(x){msg.textContent='Нет соединения. Повторите.'}};
+/* Регистрация и вход по коду из письма. */
+var rf=$('#rf'),isNew=true,sentTo='',title=$('#auth h1');
+function view(code,create){isNew=create;sentTo='';rf.reset();rf.hidden=!code;$('#login').hidden=code;rf.code.hidden=true;rf.email.readOnly=false;rf.querySelector('.gold').textContent='Получить код';$('#gologin').textContent=create?'Уже есть аккаунт? Войти':'Назад ко входу';$('#autherr').textContent='';title.textContent=!code?'amoore':create?'Добро пожаловать в amoore':'Вход по коду'}
+$('#goreg').onclick=function(){view(true,true)};$('#bycode').onclick=function(){view(true,false)};$('#gologin').onclick=function(){view(false,true)};
+rf.onsubmit=async function(e){e.preventDefault();var msg=$('#autherr'),go=rf.querySelector('.gold');msg.textContent='';go.disabled=true;
+ try{if(!sentTo){var mail=rf.email.value,r=await sb.auth.signInWithOtp({email:mail,options:{shouldCreateUser:isNew}});
+   if(r.error)msg.textContent='Не удалось отправить код. Проверьте почту и повторите позже.';
+   else{sentTo=mail;rf.email.readOnly=true;rf.code.hidden=false;rf.code.focus();go.textContent=isNew?'Создать аккаунт':'Войти';msg.textContent='Код отправлен на почту.'}}
+  else{var v=await sb.auth.verifyOtp({email:sentTo,token:rf.code.value.trim(),type:'email'});if(v.error)msg.textContent='Код не подошёл или устарел.';else view(false,true)}
+ }catch(x){msg.textContent='Нет соединения. Повторите.'}go.disabled=false};
 /* Вернулись из Amoore ID без входа: показываем вход по почте. */
 addEventListener('pageshow',async function(){
  if(!localStorage.getItem('sso-wait')||location.hash.indexOf('sso=')>-1)return;
