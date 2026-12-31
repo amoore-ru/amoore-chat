@@ -322,3 +322,8 @@ html body .aid-host{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px)
 html body .aid-host .aid-btn:last-child,html body .aid-host .aid-err:last-child{margin-bottom:8px}
 html body .aid-tabs{overflow-x: auto; scrollbar-width: none;}
 html body .aid-tabs > button{flex: 1 0 auto;}
+
+/* страница закреплена, листаются только лента и разделы */
+html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}body{height:var(--app-h,auto)!important}
+#feed,.page{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#app .st-row:active{transform:none}

@@ -124,7 +124,7 @@ async function remove(m){if(!confirm('Удалить сообщение? Вер�
  try{var f=await sb.from('chat_messages').select('id').eq('role','user').eq('content',m._raw).order('created_at',{ascending:false}).limit(20);if(f.error||!f.data.length)throw 0;
   var same=[].filter.call(feed.querySelectorAll('.m.user'),function(x){return x._raw===m._raw}),row=f.data[same.length-1-same.indexOf(m)];if(!row)throw 0;
   var r=await sb.from('chat_messages').delete().eq('id',row.id).select('id');if(r.error||!r.data.length)throw 0;m.remove();if(st)st.textContent='онлайн'
- }catch(e){if(st)st.textContent='не удалилось'}}
+ }catch(e){if(st){st.textContent='не удалилось';setTimeout(function(){st.textContent='онлайн'},3000)}}}
 function open(m){close();var r=m.getBoundingClientRect(),t=text(m),mine=m.classList.contains('user'),items=[['Ответить',function(){quote(t)}],['Копировать',function(){navigator.clipboard&&navigator.clipboard.writeText(t)}]];
  if(mine)items.push(['Удалить',function(){remove(m)}]);
  if(!mine){if(m._q&&m===[].slice.call(feed.querySelectorAll('.m.assistant')).pop())items.push(['Ещё раз',function(){var q=m._q;m.remove();send(q,1)}]);
@@ -150,3 +150,9 @@ d.innerHTML='<h2>amoore</h2><p>ИИ-подруга · @asoave_bot</p><div class=
 head.style.cursor='pointer';head.onclick=function(){d.showModal()};
 d.onclick=function(e){var b=e.target.closest('button');if(e.target===d||b){d.close();var a=b&&b.dataset.a,t=a&&document.querySelector(a==='find'?'#find':'nav [data-tab=news]');if(t)t.click()}}})();
 })();
+
+/* Приложение с экрана «Домой»: после клавиатуры iOS оставляет страницу сдвинутой — возвращаем на место. */
+(function(){var vv=window.visualViewport,r=document.documentElement;
+ function fit(){var kb=vv&&innerHeight-vv.height>120;if(kb)r.style.setProperty('--app-h',vv.height+'px');else r.style.removeProperty('--app-h');if(window.scrollX||window.scrollY)window.scrollTo(0,0)}
+ if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+ addEventListener('focusout',function(){setTimeout(fit,60);setTimeout(fit,350)});addEventListener('orientationchange',function(){setTimeout(fit,350)});fit()})();
