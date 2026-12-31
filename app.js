@@ -92,7 +92,14 @@ sb.auth.onAuthStateChange(function(_,s){setTimeout(async function(){
 var dlg=$('#search'),q=dlg.querySelector('input'),list=dlg.querySelector('div');
 [['Чат','chat'],['Новости','news'],['Профиль','profile'],['Настройки бота','#bot'],['Баллы','#rewards'],['Экосистема','https://amoore.cc.cd/'],['Студия','https://studio.amoore.cc.cd/']].forEach(function(x){
  el('button','',x[0],list).onclick=function(){dlg.close();if(x[1][0]==='h')return window.open(x[1],'_blank','noopener');var sec=x[1][0]==='#';if(sec)wanted=x[1].slice(1);$('nav [data-tab='+(sec?'profile':x[1])+']').click()}});
-q.oninput=function(){[].forEach.call(list.children,function(b){b.hidden=b.textContent.toLowerCase().indexOf(q.value.toLowerCase())<0})};
+var people=el('div','people','',dlg),ptm;
+function findPeople(){clearTimeout(ptm);people.textContent='';var v=q.value.trim().replace(/^@/,'');if(v.length<2)return;
+ ptm=setTimeout(async function(){var r;try{r=await sb.rpc('search_profiles',{p_q:v})}catch(e){r={error:e}}
+  if(q.value.trim().replace(/^@/,'')!==v)return;people.textContent='';
+  if(r.error||!r.data||!r.data.length){el('p','',r.error?'Поиск людей сейчас недоступен':'Людей не найдено',people);return}
+  r.data.forEach(function(x){el('button','',(x.display_name||x.username)+' · @'+x.username,people).onclick=function(){dlg.close();window.amooreID.openPerson(x.username)}})},250)}
+q.oninput=function(){[].forEach.call(list.children,function(b){b.hidden=b.textContent.toLowerCase().indexOf(q.value.toLowerCase())<0});findPeople()};
+dlg.addEventListener('touchmove',function(e){var box=e.target.closest&&e.target.closest('.people');if(!box||box.scrollHeight<=box.clientHeight)e.preventDefault()},{passive:false});
 $('#find').onclick=function(){q.value='';q.oninput();dlg.showModal()};dlg.onclick=function(e){if(e.target===dlg)dlg.close()};
 var story=$('#story');story.onclick=function(e){if(e.target===story||e.target.tagName==='BUTTON')story.close()};
 var notes=$('#notes');notes.onclick=function(e){if(e.target===notes||e.target.textContent==='Закрыть')notes.close()};
@@ -107,12 +114,19 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 (function(){
 var css=document.createElement('style');css.textContent='.m{-webkit-touch-callout:none}@media(pointer:coarse){.m{-webkit-user-select:none;user-select:none}}.lp{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.45);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:lpf .35s ease both}.lp>*{position:absolute}.lp .m{margin:0;animation:lpu .45s cubic-bezier(.2,.8,.2,1) both;overflow:auto}.lp-menu{width:236px;border-radius:26px;background:rgba(44,44,46,.92);color:#fff;overflow:hidden;animation:lpu .45s cubic-bezier(.2,.8,.2,1) both}.lp-menu button{display:flex;gap:14px;align-items:center;width:100%;height:48px;padding:0 20px;border:0;background:none;color:inherit;font:inherit;text-align:left}.lp-menu svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.m .q,.rbar{border-left:3px solid #d4a94e;padding:2px 8px;border-radius:6px;background:rgba(127,127,127,.18);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.85em}.m .q{display:block;margin-bottom:4px;max-width:100%}.rbar{display:flex;align-items:center;gap:8px;margin:0 12px 6px;min-width:0}.rbar span{flex:1;overflow:hidden;text-overflow:ellipsis}.rbar button{border:0;background:none;color:inherit;font-size:20px;min-width:32px}@keyframes lpf{from{opacity:0}}@keyframes lpu{from{opacity:0;transform:scale(.94)}}';document.head.appendChild(css);
 var reply='',bar,tm,sx,sy,ov;
-var I={'Ответить':'M9 5 3 11l6 6M3 11h10c5 0 8 3 8 8','Копировать':'M9 9h11v12H9zM5 15H4V3h11v2','Ещё раз':'M20 11a8 8 0 1 0-2 6M20 4v7h-7','Не нравится':'M7 3v11M7 14l4 7c2 0 2-2 1.500-6H19c1.500 0 2-1 2-2l-2-8c-.3-1-1-2-2-2H7H3v11h4'};
+var I={'Ответить':'M9 5 3 11l6 6M3 11h10c5 0 8 3 8 8','Копировать':'M9 9h11v12H9zM5 15H4V3h11v2','Ещё раз':'M20 11a8 8 0 1 0-2 6M20 4v7h-7','Удалить':'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6','Не нравится':'M7 3v11M7 14l4 7c2 0 2-2 1.500-6H19c1.500 0 2-1 2-2l-2-8c-.3-1-1-2-2-2H7H3v11h4'};
 function text(m){var c=m.cloneNode(true);c.querySelectorAll('small,.q').forEach(function(x){x.remove()});return c.textContent.trim()}
 function quote(t){reply=t.replace(/\s+/g,' ').slice(0,200);if(bar)bar.remove();bar=document.createElement('div');bar.className='rbar';var s=document.createElement('span'),x=document.createElement('button');s.textContent=reply;x.type='button';x.textContent='×';x.setAttribute('aria-label','Убрать ответ');x.onclick=clear;bar.append(s,x);var box=ta.closest('form')||ta.parentNode;box.parentNode.insertBefore(bar,box);ta.focus()}
 function clear(){reply='';if(bar)bar.remove();bar=null}
 function close(){if(ov)ov.remove();ov=null}
+/* Без права на удаление база молча не удаляет ничего, поэтому проверяем, что строка действительно ушла. */
+async function remove(m){if(!confirm('Удалить сообщение? Вернуть его будет нельзя.'))return;var st=document.getElementById('status');
+ try{var f=await sb.from('chat_messages').select('id').eq('role','user').eq('content',m._raw).order('created_at',{ascending:false}).limit(20);if(f.error||!f.data.length)throw 0;
+  var same=[].filter.call(feed.querySelectorAll('.m.user'),function(x){return x._raw===m._raw}),row=f.data[same.length-1-same.indexOf(m)];if(!row)throw 0;
+  var r=await sb.from('chat_messages').delete().eq('id',row.id).select('id');if(r.error||!r.data.length)throw 0;m.remove();if(st)st.textContent='онлайн'
+ }catch(e){if(st)st.textContent='не удалилось'}}
 function open(m){close();var r=m.getBoundingClientRect(),t=text(m),mine=m.classList.contains('user'),items=[['Ответить',function(){quote(t)}],['Копировать',function(){navigator.clipboard&&navigator.clipboard.writeText(t)}]];
+ if(mine)items.push(['Удалить',function(){remove(m)}]);
  if(!mine){if(m._q&&m===[].slice.call(feed.querySelectorAll('.m.assistant')).pop())items.push(['Ещё раз',function(){var q=m._q;m.remove();send(q,1)}]);
   items.push(['Не нравится',function(){sb.from('chat_feedback').insert({reply:t.slice(0,8000)}).then(function(x){var s=document.getElementById('status');if(s)s.textContent=x.error?'не отправилось':'отмечено'})}])}
  ov=document.createElement('div');ov.className='lp';var c=m.cloneNode(true),menu=document.createElement('div'),H=items.length*48,h=Math.min(r.height,innerHeight-H-130),top=Math.max(60,Math.min(r.top,innerHeight-h-H-40));
@@ -126,7 +140,7 @@ feed.addEventListener('pointermove',function(e){if(Math.hypot(e.clientX-sx,e.cli
 feed.addEventListener('contextmenu',function(e){var m=e.target.closest('.m:not(.dots)');if(m){e.preventDefault();stop();open(m)}});
 feed.addEventListener('click',function(e){if(e.target.closest('.m')&&!e.target.closest('a'))e.stopPropagation()},true);
 addEventListener('keydown',function(e){if(e.key==='Escape')close()});
-var B=bubble;bubble=function(role,t,date){var q=role==='user'&&/^> (.*)\n\n([\s\S]*)$/.exec(t),b=B(role,q?q[2]:t,date);if(q){var d=document.createElement('span');d.className='q';d.textContent=q[1];b.prepend(d)}return b};
+var B=bubble;bubble=function(role,t,date){var q=role==='user'&&/^> (.*)\n\n([\s\S]*)$/.exec(t),b=B(role,q?q[2]:t,date);b._raw=t;if(q){var d=document.createElement('span');d.className='q';d.textContent=q[1];b.prepend(d)}return b};
 var S=send;send=function(t,again){if(reply&&!again&&t.trim()){t='> '+reply+'\n\n'+t;clear()}return S(t,again)};
 })();
 /* Карточка amoore по нажатию на название в шапке. */
