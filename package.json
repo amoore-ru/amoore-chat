@@ -1,6 +1,6 @@
 {
   "name": "amoore-chat",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "private": true,
   "description": "amoore — оболочка Tauri v2 (macOS .app/.dmg и Android .apk), открывает https://chat.amoore.cc.cd",
   "scripts": {

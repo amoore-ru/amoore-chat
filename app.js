@@ -51,13 +51,37 @@ async function news(){var box=$('#news');box.textContent='';for(var i=0;i<4;i++)
   el('b','',n.title,c);el('small','',date+' · amoore',c);
   c.onclick=function(){var d=$('#story');d.querySelector('h2').textContent=n.title;d.querySelector('small').textContent=date;d.querySelector('p').textContent=n.body||'';d.showModal()}});
  if(!box.children.length)el('p','card',r.error?'Новости не загрузились. Откройте вкладку ещё раз.':'Новостей пока нет',box)}
+/* Админский режим: только после входа через «Для администраторов» и ответа current_admin(). */
+var ADM='amoore-admin',adm=$('#adm'),am=adm.querySelector('form');
+if(localStorage.getItem(ADM)){
+ $('nav').insertAdjacentHTML('beforeend','<button data-tab="core" data-ico="dashboard" aria-label="Core">Core</button>');
+ $('#profile').insertAdjacentHTML('afterend','<div id="core" class="page" hidden><iframe title="amoore core" allow="clipboard-write"></iframe></div>');
+ sb.auth.getSession().then(async function(s){if(s.data.session){try{if(await isAdmin())return}catch(x){return}}dropAdmin()});
+}
+async function isAdmin(){var r=await sb.rpc('current_admin');if(r.error)throw r.error;return !!(r.data&&r.data.id)}
+/* Core внутри приложения: тот же amoore id передаётся одноразовым SSO-токеном. */
+var CORE='https://core.amoore.cc.cd';
+async function openCore(){var f=$('#core iframe');if(f.src)return;var url=CORE+'/?embed=1';
+ try{var r=await sb.rpc('sso_issue',{p_target:'dev'});if(!r.error&&r.data)url+='#sso='+r.data}catch(x){}
+ if(!f.src)f.src=url}
+addEventListener('message',function(e){if(e.origin===CORE&&e.data==='amoore:home')$('nav [data-tab=chat]').click()});
+function dropAdmin(){localStorage.removeItem(ADM);location.reload()}
+sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT'&&localStorage.getItem(ADM))dropAdmin()});
+$('.adm').onclick=function(){am.reset();am.querySelector('p').textContent='';adm.showModal()};
+adm.onclick=function(e){if(e.target===adm||e.target.value==='x')adm.close()};
+am.onsubmit=async function(e){e.preventDefault();var msg=am.querySelector('p'),b=am.querySelector('.gold');msg.textContent='';b.disabled=true;
+ try{var r=await sb.auth.signInWithPassword({email:am.email.value,password:am.pass.value});
+  if(r.error)msg.textContent='Не удалось войти. Проверьте почту и пароль.';
+  else if(await isAdmin()){localStorage.setItem(ADM,'1');location.reload()}
+  else{adm.close();var t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent='Доступ только для команды';document.body.appendChild(t);setTimeout(function(){t.remove()},3500)}
+ }catch(x){msg.textContent='Нет соединения. Повторите.'}b.disabled=false};
 document.querySelectorAll('nav button').forEach(function(btn,i){btn.onclick=function(){var tab=btn.dataset.tab;document.querySelectorAll('nav button').forEach(function(x){x.removeAttribute('aria-current')});btn.setAttribute('aria-current','page');$('nav i').style.setProperty('--i',i);
- ['#feed','#send'].forEach(function(s){$(s).hidden=tab!=='chat'});$('#down').hidden=true;$('#news').hidden=tab!=='news';$('#profile').hidden=tab!=='profile';if(tab==='news')news();if(tab==='profile')openProfile(wanted),wanted=''}});
+ ['#feed','#send'].forEach(function(s){$(s).hidden=tab!=='chat'});$('#down').hidden=true;$('#news').hidden=tab!=='news';$('#profile').hidden=tab!=='profile';if($('#core')){$('#core').hidden=tab!=='core';document.body.classList.toggle('in-core',tab==='core');if(tab==='core')openCore()}if(tab==='news')news();if(tab==='profile')openProfile(wanted),wanted=''}});
 $('#af').onsubmit=async function(e){e.preventDefault();var f=e.target,msg=$('#autherr');msg.textContent='';
  try{var r=await sb.auth.signInWithPassword({email:f.email.value,password:f.pass.value});if(r.error)msg.textContent='Не удалось войти. Проверьте почту и пароль.'}catch(x){msg.textContent='Нет соединения. Повторите.'}};
 /* Регистрация и вход по коду из письма. */
 var rf=$('#rf'),isNew=true,sentTo='',title=$('#auth h1');
-function view(code,create){isNew=create;sentTo='';rf.reset();rf.hidden=!code;$('#login').hidden=code;rf.code.hidden=true;rf.email.readOnly=false;rf.querySelector('.gold').textContent='Получить код';$('#gologin').textContent=create?'Уже есть аккаунт? Войти':'Назад ко входу';$('#autherr').textContent='';title.textContent=!code?'amoore':create?'Добро пожаловать в amoore':'Вход по коду'}
+function view(code,create){isNew=create;sentTo='';rf.reset();rf.hidden=!code;$('#login').hidden=code;rf.code.hidden=true;rf.email.readOnly=false;rf.querySelector('.gold').textContent='Получить код';$('#gologin').textContent=create?'Уже есть аккаунт? Войти':'Назад ко входу';$('#autherr').textContent='';title.textContent=!code?'Вход в amoore':create?'Добро пожаловать в amoore':'Вход по коду'}
 $('#goreg').onclick=function(){view(true,true)};$('#bycode').onclick=function(){view(true,false)};$('#gologin').onclick=function(){view(false,true)};
 rf.onsubmit=async function(e){e.preventDefault();var msg=$('#autherr'),go=rf.querySelector('.gold');msg.textContent='';go.disabled=true;
  try{if(!sentTo){var mail=rf.email.value,r=await sb.auth.signInWithOtp({email:mail,options:{shouldCreateUser:isNew}});
